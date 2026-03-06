@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import {Table, Tag, Typography,Card,Input,Space } from 'antd';
+import {Table, Tag, Typography, Card, Input, Space, Button, Modal, Form, message } from 'antd';
 
 
 const { Title } = Typography;
@@ -8,6 +8,8 @@ const { Search } = Input;
 function App() {
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [form] = Form.useForm();
 
   // 定義表格的欄位 (Columns)
   const columns = [
@@ -33,7 +35,7 @@ function App() {
       dataIndex: 'tag',
       key: 'tag',
       render: (tag) => (
-        <Tag color={tag === '核心支柱' ? 'green' : 'red'}>
+        <Tag color={tag === '核心支柱' ? 'black' : 'red'}>
           {tag}
         </Tag>
       ),
@@ -68,11 +70,28 @@ function App() {
     fetchEmployees();
   }, []);
 
+  const handleAdd = async (values)=>{
+    try{
+      await axios.post('https://localhost:7056/api/Employee',values);
+      message.success('新增成功');
+      setIsModalOpen(false);
+      form.resetFields();
+      fetchEmployees();
+    }
+    catch(err){
+      message.error('失敗,檢查連線');
+    }
+
+    };
+
   return (
     <div style={{ padding: '40px', backgroundColor: '#f5f5f5', minHeight: '100vh' }}>
       <Card>
         <Space orientation="vertical" style={{ width: '100%' }} size="large">
           <Title level={2}>HR 員工搜尋系統</Title>
+          <Button type="primary" onClick={() => setIsModalOpen(true)}>
+          + 新增員工
+          </Button>
           <Search
             placeholder="請輸入員工姓名..."
             allowClear
@@ -88,8 +107,25 @@ function App() {
         />
         </Space>
       </Card>
+      <Modal 
+      title="新增員工資料" 
+      open={isModalOpen} 
+      onOk={() => form.submit()} // 按下確定時提交表單
+      onCancel={() => setIsModalOpen(false)}
+      okText="確認"
+      cancelText="取消"
+    >
+      <Form form={form} layout="vertical" onFinish={handleAdd}>
+        <Form.Item name="name" label="姓名" rules={[{ required: true, message: '請輸入姓名' }]}>
+          <Input placeholder="例如：張小明" />
+        </Form.Item>
+        <Form.Item name="monthlySalary" label="月薪" rules={[{ required: true, message: '請輸入月薪' }]}>
+          <Input type="number" placeholder="例如：4500" />
+        </Form.Item>
+      </Form>
+    </Modal>
     </div>
   );
-}
+};
 
 export default App;
